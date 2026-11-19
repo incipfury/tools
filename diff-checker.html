@@ -6,36 +6,43 @@
 <title>Side-by-Side Diff Checker</title>
 <style>
   * { box-sizing: border-box; }
+
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    margin: 0;
+    margin: 0 auto;
     padding: 20px;
     background: #fafafa;
     color: #1a1a1a;
     font-size: 14px;
     max-width: 1400px;
-    margin: 0 auto;
   }
+
   header {
     margin-bottom: 16px;
     padding-bottom: 12px;
     border-bottom: 1px solid #e1e4e8;
   }
+
   h1 { margin: 0 0 4px 0; font-size: 18px; font-weight: 600; }
   .subtitle { color: #586069; font-size: 13px; }
+
   .row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
     margin-bottom: 16px;
   }
+
   .pane {
     background: white;
     border: 1px solid #e1e4e8;
     border-radius: 6px;
     overflow: hidden;
     margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
   }
+
   .pane-header {
     background: #f6f8fa;
     padding: 8px 12px;
@@ -49,11 +56,15 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+
   .pane-header .label { text-transform: uppercase; letter-spacing: 0.5px; }
   .pane-header .meta { color: #586069; font-weight: 400; font-size: 11px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
   textarea {
     width: 100%;
-    min-height: 220px;
+    height: 240px;
+    min-height: 120px;
     border: none;
     padding: 12px;
     font-family: "SF Mono", Monaco, Consolas, "Liberation Mono", monospace;
@@ -65,19 +76,26 @@
     background: white;
     display: block;
   }
+
   textarea:focus { background: #fffef7; }
+
+  /* Diff view now matches textarea resizing behavior */
   .diff-content {
+    width: 100%;
+    height: 280px;
+    min-height: 120px;
     padding: 12px;
     font-family: "SF Mono", Monaco, Consolas, "Liberation Mono", monospace;
     font-size: 13px;
     line-height: 1.65;
     white-space: pre-wrap;
     word-wrap: break-word;
-    max-height: 500px;
-    min-height: 120px;
     overflow-y: auto;
+    resize: vertical;
     background: white;
+    display: block;
   }
+
   .diff-add {
     background: #e6ffed;
     color: #1a7a3c;
@@ -85,6 +103,7 @@
     border-radius: 2px;
     border-bottom: 1px solid #a3d9b4;
   }
+
   .diff-del {
     background: #ffeef0;
     color: #b31d28;
@@ -93,6 +112,7 @@
     border-radius: 2px;
     border-bottom: 1px solid #f5b7bf;
   }
+
   .controls {
     padding: 8px 12px;
     background: #f6f8fa;
@@ -102,25 +122,38 @@
     align-items: center;
     flex-wrap: wrap;
   }
+
   button {
     background: white;
     border: 1px solid #d1d5da;
     border-radius: 4px;
-    padding: 5px 12px;
+    padding: 5px 10px;
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     color: #24292e;
     font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
+
   button:hover { background: #f3f4f6; border-color: #c6cbd1; }
   button:active { background: #e9ecef; }
+
+  button.sm {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+
   button.primary {
     background: #0366d6;
     color: white;
     border-color: #0366d6;
   }
+
   button.primary:hover { background: #0256b3; border-color: #0256b3; }
+
   .toggle-label {
     font-size: 12px;
     color: #586069;
@@ -130,13 +163,17 @@
     cursor: pointer;
     user-select: none;
   }
+
   .toggle-label input { margin: 0; }
+
   .stats {
     font-size: 12px;
     color: #586069;
   }
+
   .stats .add-count { color: #1a7a3c; font-weight: 600; }
   .stats .del-count { color: #b31d28; font-weight: 600; }
+
   .legend {
     display: inline-flex;
     gap: 12px;
@@ -144,21 +181,26 @@
     color: #586069;
     font-weight: 400;
   }
+
   .legend-item { display: flex; align-items: center; gap: 4px; }
+
   .legend-swatch {
     display: inline-block;
     width: 10px;
     height: 10px;
     border-radius: 2px;
   }
+
   .spacer { flex: 1; }
   .status-msg { font-size: 12px; color: #1a7a3c; font-weight: 500; }
+
   .hint {
     color: #959da5;
     font-style: italic;
     padding: 20px 0;
     text-align: center;
   }
+
   .ellipsis {
     color: #959da5;
     display: block;
@@ -169,6 +211,7 @@
     border-bottom: 1px dashed #e1e4e8;
     user-select: none;
   }
+
   @media (max-width: 768px) {
     .row { grid-template-columns: 1fr; }
   }
@@ -178,33 +221,47 @@
 
 <header>
   <h1>Side-by-Side Diff Checker</h1>
-  <div class="subtitle">Paste the edited (new) text on the left and the original (old) text on the right. The working draft auto-populates from the new text — edit it freely and copy when ready.</div>
+  <div class="subtitle">Paste the edited (new) text on the left and the original (old) text on the right. Every pane is vertically expandable from its bottom-right corner and can be exported individually.</div>
 </header>
 
 <div class="row">
+  <!-- New Version Pane -->
   <div class="pane" style="margin-bottom:0">
     <div class="pane-header">
       <span class="label">New Version (Left)</span>
-      <span class="meta" id="new-meta">0 words</span>
+      <div class="header-right">
+        <span class="meta" id="new-meta">0 words</span>
+        <button class="sm" id="export-new-btn" title="Export New Version as .txt">Export .txt</button>
+      </div>
     </div>
     <textarea id="new-text" placeholder="Paste the NEW / edited text here..." spellcheck="false"></textarea>
   </div>
+
+  <!-- Old Version Pane -->
   <div class="pane" style="margin-bottom:0">
     <div class="pane-header">
       <span class="label">Old Version (Right)</span>
-      <span class="meta" id="old-meta">0 words</span>
+      <div class="header-right">
+        <span class="meta" id="old-meta">0 words</span>
+        <button class="sm" id="export-old-btn" title="Export Old Version as .txt">Export .txt</button>
+      </div>
     </div>
     <textarea id="old-text" placeholder="Paste the OLD / original text here..." spellcheck="false"></textarea>
   </div>
 </div>
 
+<!-- Diff Pane -->
 <div class="pane">
   <div class="pane-header">
     <span class="label">Diff (Old → New)</span>
-    <span class="legend">
-      <span class="legend-item"><span class="legend-swatch" style="background:#e6ffed;border:1px solid #1a7a3c"></span>Added in New</span>
-      <span class="legend-item"><span class="legend-swatch" style="background:#ffeef0;border:1px solid #b31d28"></span>Removed from Old</span>
-    </span>
+    <div class="header-right">
+      <span class="legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#e6ffed;border:1px solid #1a7a3c"></span>Added in New</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#ffeef0;border:1px solid #b31d28"></span>Removed from Old</span>
+      </span>
+      <button class="sm" id="export-diff-html-btn" title="Export visual color-coded diff as a standalone HTML file">Export Formatted (.html)</button>
+      <button class="sm" id="export-diff-txt-btn" title="Export plain text diff with [+added+] and [-removed-] markers">Export Marked (.txt)</button>
+    </div>
   </div>
   <div class="diff-content" id="diff-view">
     <div class="hint">Paste text on both sides to see the diff.</div>
@@ -216,16 +273,21 @@
       <input type="checkbox" id="compact-toggle">
       Compact view (changes + context only)
     </label>
+    <button id="copy-diff-formatted" title="Copy rich-text formatted diff to paste into Word, Docs, or Email">Copy Formatted Diff</button>
     <button id="swap-btn" title="Swap the left and right inputs">Swap L ↔ R</button>
   </div>
 </div>
 
+<!-- Working Draft Pane -->
 <div class="pane">
   <div class="pane-header">
     <span class="label">Working Draft (editable)</span>
-    <span class="meta" id="draft-meta">0 words</span>
+    <div class="header-right">
+      <span class="meta" id="draft-meta">0 words</span>
+      <button class="sm" id="export-draft-btn" title="Export Working Draft as .txt">Export .txt</button>
+    </div>
   </div>
-  <textarea id="draft-text" placeholder="Working draft — starts as the NEW version, edit as needed..." spellcheck="false" style="min-height:260px"></textarea>
+  <textarea id="draft-text" placeholder="Working draft — starts as the NEW version, edit as needed..." spellcheck="false" style="height:260px"></textarea>
   <div class="controls">
     <button id="copy-draft" class="primary">Copy to Clipboard</button>
     <button id="reset-new" title="Replace draft contents with the New text">Reset to New</button>
@@ -246,6 +308,7 @@
   const compactToggle = document.getElementById('compact-toggle');
 
   let draftTouched = false;
+  let lastDiff = [];
 
   // Tokenize into words, whitespace runs, and punctuation runs — each as separate tokens.
   function tokenize(text) {
@@ -257,9 +320,7 @@
     return m ? m.length : 0;
   }
 
-  // Word-level diff via LCS backtrace. For typical document-sized edits (a few
-  // thousand tokens per side) this runs in well under a second. A safety cap
-  // prevents the browser from locking up on pathological inputs.
+  // Word-level diff via LCS backtrace.
   function computeDiff(oldTokens, newTokens) {
     const m = oldTokens.length, n = newTokens.length;
     if (m === 0 && n === 0) return [];
@@ -321,7 +382,7 @@
     return escapeHtml(item.value);
   }
 
-  // Compact view: keep changes and ~8 tokens of context on each side; elide the rest.
+  // Compact view: keep changes and ~120 chars of context on each side; elide the rest.
   function renderCompact(diff) {
     const CONTEXT_CHARS = 120;
     let html = '';
@@ -333,12 +394,10 @@
         i++;
         continue;
       }
-      // 'same' section: trim middle if long
       const text = item.value;
       if (text.length <= CONTEXT_CHARS * 2) {
         html += escapeHtml(text);
       } else {
-        // Prefix context goes to the end of previous change; suffix to start of next
         const hasPrev = i > 0;
         const hasNext = i < diff.length - 1;
         if (hasPrev && hasNext) {
@@ -368,6 +427,7 @@
     document.getElementById('old-meta').textContent = wordCount(oldText) + ' words';
 
     if (!oldText && !newText) {
+      lastDiff = [];
       diffEl.innerHTML = '<div class="hint">Paste text on both sides to see the diff.</div>';
       statsEl.textContent = '—';
       return;
@@ -376,6 +436,7 @@
     const oldTokens = tokenize(oldText);
     const newTokens = tokenize(newText);
     const diff = computeDiff(oldTokens, newTokens);
+    lastDiff = diff;
 
     if (diff.length === 1 && diff[0].type === 'error') {
       diffEl.innerHTML = '<div class="hint" style="color:#b31d28;font-style:normal">' + escapeHtml(diff[0].value) + '</div>';
@@ -407,6 +468,121 @@
 
   function updateDraftMeta() {
     document.getElementById('draft-meta').textContent = wordCount(draftEl.value) + ' words';
+  }
+
+  // Helper to trigger file download
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // Build plain-text marked diff: [+added+] and [-removed-]
+  function buildMarkedTextDiff() {
+    if (!lastDiff.length || (lastDiff.length === 1 && lastDiff[0].type === 'error')) {
+      return '';
+    }
+    return lastDiff.map(item => {
+      if (item.type === 'add') return '[+' + item.value + '+]';
+      if (item.type === 'del') return '[-' + item.value + '-]';
+      return item.value;
+    }).join('');
+  }
+
+  // Build standalone HTML file with formatted added/old styling
+  function buildFormattedHtmlDiff() {
+    const bodyContent = diffEl.innerHTML;
+    const statsContent = statsEl.innerHTML;
+    const timestamp = new Date().toLocaleString();
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Diff Export (${timestamp})</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 24px auto;
+    padding: 0 20px;
+    max-width: 1000px;
+    color: #1a1a1a;
+    background: #fafafa;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e1e4e8;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h1 { font-size: 16px; margin: 0; }
+  .meta { font-size: 12px; color: #586069; }
+  .legend { display: inline-flex; gap: 12px; font-size: 12px; color: #586069; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+  .diff-box {
+    background: white;
+    border: 1px solid #e1e4e8;
+    border-radius: 6px;
+    padding: 16px;
+    font-family: "SF Mono", Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .diff-add, ins {
+    background: #e6ffed;
+    color: #1a7a3c;
+    padding: 1px 2px;
+    border-radius: 2px;
+    border-bottom: 1px solid #a3d9b4;
+    text-decoration: none;
+  }
+  .diff-del, del {
+    background: #ffeef0;
+    color: #b31d28;
+    text-decoration: line-through;
+    padding: 1px 2px;
+    border-radius: 2px;
+    border-bottom: 1px solid #f5b7bf;
+  }
+  .add-count { color: #1a7a3c; font-weight: 600; }
+  .del-count { color: #b31d28; font-weight: 600; }
+  .ellipsis {
+    color: #959da5;
+    display: block;
+    text-align: center;
+    padding: 6px 0;
+    margin: 4px 0;
+    border-top: 1px dashed #e1e4e8;
+    border-bottom: 1px dashed #e1e4e8;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Diff Export (Old &rarr; New)</h1>
+      <div class="meta">${statsContent} &middot; Exported ${timestamp}</div>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="swatch" style="background:#e6ffed;border:1px solid #1a7a3c"></span>Added in New</span>
+      <span class="legend-item"><span class="swatch" style="background:#ffeef0;border:1px solid #b31d28"></span>Removed from Old</span>
+    </div>
+  </div>
+  <div class="diff-box">${bodyContent}</div>
+</body>
+</html>`;
   }
 
   let debounce;
@@ -449,6 +625,61 @@
     render();
   });
 
+  // Individual Window Exports
+  document.getElementById('export-new-btn').addEventListener('click', () => {
+    downloadFile('new-version.txt', newEl.value, 'text/plain');
+  });
+
+  document.getElementById('export-old-btn').addEventListener('click', () => {
+    downloadFile('old-version.txt', oldEl.value, 'text/plain');
+  });
+
+  document.getElementById('export-draft-btn').addEventListener('click', () => {
+    downloadFile('working-draft.txt', draftEl.value, 'text/plain');
+  });
+
+  document.getElementById('export-diff-html-btn').addEventListener('click', () => {
+    downloadFile('diff-old-to-new.html', buildFormattedHtmlDiff(), 'text/html');
+  });
+
+  document.getElementById('export-diff-txt-btn').addEventListener('click', () => {
+    downloadFile('diff-old-to-new-marked.txt', buildMarkedTextDiff(), 'text/plain');
+  });
+
+  // Copy Formatted Diff (Rich Text HTML + Plain Marked Fallback)
+  document.getElementById('copy-diff-formatted').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const origText = btn.textContent;
+    if (!lastDiff.length) return;
+
+    const inlineHtml = `<div style="font-family:monospace;white-space:pre-wrap;line-height:1.6;">` +
+      lastDiff.map(item => {
+        if (item.type === 'add') return `<ins style="background:#e6ffed;color:#1a7a3c;text-decoration:none;padding:1px 2px;">${escapeHtml(item.value)}</ins>`;
+        if (item.type === 'del') return `<del style="background:#ffeef0;color:#b31d28;text-decoration:line-through;padding:1px 2px;">${escapeHtml(item.value)}</del>`;
+        return escapeHtml(item.value);
+      }).join('') + `</div>`;
+
+    const plainMarked = buildMarkedTextDiff();
+
+    try {
+      if (window.ClipboardItem) {
+        const item = new ClipboardItem({
+          'text/html': new Blob([inlineHtml], { type: 'text/html' }),
+          'text/plain': new Blob([plainMarked], { type: 'text/plain' })
+        });
+        await navigator.clipboard.write([item]);
+      } else {
+        await navigator.clipboard.writeText(plainMarked);
+      }
+      btn.textContent = '✓ Copied Formatted!';
+      setTimeout(() => { btn.textContent = origText; }, 2000);
+    } catch (err) {
+      await navigator.clipboard.writeText(plainMarked);
+      btn.textContent = '✓ Copied Marked Text!';
+      setTimeout(() => { btn.textContent = origText; }, 2000);
+    }
+  });
+
   document.getElementById('copy-draft').addEventListener('click', async () => {
     const status = document.getElementById('copy-status');
     try {
@@ -456,7 +687,6 @@
       status.textContent = '✓ Copied to clipboard';
       setTimeout(() => { status.textContent = ''; }, 2000);
     } catch (e) {
-      // Fallback for older browsers / file:// restrictions
       draftEl.select();
       try {
         document.execCommand('copy');
